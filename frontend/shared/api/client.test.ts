@@ -1,47 +1,56 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { getSession } from "../../vitest.setup";
 import { ApiError, apiFetch } from "./client";
 
 const fetchMock = vi.fn();
 
 beforeEach(() => {
-  vi.stubEnv("NEXT_PUBLIC_API_URL", "http://localhost:3000/api/mock");
+  vi.stubEnv("NEXT_PUBLIC_API_URL", "http://localhost:8000");
   vi.stubGlobal("fetch", fetchMock);
-  // Simula el navegador para leer la cookie con document.cookie
   vi.stubGlobal("window", {});
-  vi.stubGlobal("document", { cookie: "otra=1; mock_store=tallernorte" });
 });
 
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   fetchMock.mockReset();
+  getSession.mockResolvedValue({ data: { session: null } });
 });
 
 describe("apiFetch", () => {
-  it("llama a la URL completa con JSON, la tienda de prueba y credenciales", async () => {
+  it("llama a la URL completa con JSON y credenciales", async () => {
     fetchMock.mockResolvedValue(Response.json({ hola: "mundo" }));
     await expect(apiFetch("/public/stores/x")).resolves.toEqual({ hola: "mundo" });
 
     const [url, init] = fetchMock.mock.calls[0]!;
-    expect(url).toBe("http://localhost:3000/api/mock/public/stores/x");
-    expect(init).toMatchObject({
-      credentials: "include",
-      headers: { "Content-Type": "application/json", "X-Mock-Store": "tallernorte" },
-    });
+    expect(url).toBe("http://localhost:8000/public/stores/x");
+    expect(init).toMatchObject({ credentials: "include", headers: { "Content-Type": "application/json" } });
+  });
+
+  it("con sesión envía el token", async () => {
+    getSession.mockResolvedValue({ data: { session: { access_token: "token-123" } } });
+    fetchMock.mockResolvedValue(Response.json({}));
+    await apiFetch("/me/store");
+    expect(fetchMock.mock.calls[0]![1].headers).toMatchObject({ Authorization: "Bearer token-123" });
+  });
+
+  it("sin sesión no envía Authorization", async () => {
+    fetchMock.mockResolvedValue(Response.json({}));
+    await apiFetch("/public/stores/x");
+    expect(fetchMock.mock.calls[0]![1].headers).not.toHaveProperty("Authorization");
+  });
+
+  it("con FormData deja que el navegador ponga el Content-Type", async () => {
+    fetchMock.mockResolvedValue(Response.json({}));
+    await apiFetch("/me/uploads", { method: "POST", body: new FormData() });
+    expect(fetchMock.mock.calls[0]![1].headers).not.toHaveProperty("Content-Type");
   });
 
   it("respeta method, body y cabeceras propias", async () => {
     fetchMock.mockResolvedValue(Response.json({}));
     await apiFetch("/x", { method: "POST", body: "{}", headers: { "X-Extra": "1" } });
     expect(fetchMock.mock.calls[0]![1]).toMatchObject({ method: "POST", body: "{}", headers: { "X-Extra": "1" } });
-  });
-
-  it("sin cookie no envía X-Mock-Store", async () => {
-    vi.stubGlobal("document", { cookie: "" });
-    fetchMock.mockResolvedValue(Response.json({}));
-    await apiFetch("/x");
-    expect(fetchMock.mock.calls[0]![1].headers).not.toHaveProperty("X-Mock-Store");
   });
 
   it("convierte { error, message } en ApiError y guarda el cuerpo", async () => {
@@ -66,5 +75,25 @@ describe("apiFetch", () => {
   it("avisa si falta NEXT_PUBLIC_API_URL", async () => {
     vi.stubEnv("NEXT_PUBLIC_API_URL", "");
     await expect(apiFetch("/x")).rejects.toThrow("NEXT_PUBLIC_API_URL");
+  });
+});
+
+describe("apiDownload", () => {
+  it("devuelve el archivo con el nombre que manda la API", async () => {
+    const { apiDownload } = await import("./client");
+    fetchMock.mockResolvedValue(
+      new Response("a,b\n", { headers: { "Content-Disposition": 'attachment; filename="pedidos-x.csv"' } }),
+    );
+    const file = await apiDownload("/me/orders/export", "pedidos.csv");
+    expect(file.filename).toBe("pedidos-x.csv");
+    expect(await file.blob.text()).toBe("a,b\n");
+  });
+
+  it("sin nombre usa el de respaldo, y los errores son ApiError", async () => {
+    const { apiDownload } = await import("./client");
+    fetchMock.mockResolvedValueOnce(new Response("x"));
+    expect((await apiDownload("/x", "respaldo.csv")).filename).toBe("respaldo.csv");
+    fetchMock.mockResolvedValueOnce(Response.json({ error: "plan_required", message: "Es de Pro" }, { status: 403 }));
+    await expect(apiDownload("/x", "y.csv")).rejects.toMatchObject({ status: 403, code: "plan_required" });
   });
 });

@@ -33,6 +33,8 @@ type OrdersBoardProps = {
   todayHeading: string;
   /** Métricas debajo del encabezado (las arma la página con features/dashboard). */
   metrics?: ReactNode;
+  /** Botones extra del encabezado, junto a "Compartir tienda" (ej. Exportar). */
+  actions?: ReactNode;
 };
 
 /** Cada cuánto se buscan pedidos nuevos mientras el panel está abierto. */
@@ -41,7 +43,7 @@ const REFRESH_MS = 30_000;
 type Tab = OrderStatus | "all";
 
 /** Panel de pedidos (design/Pedidos.dc.html y PanelPC.dc.html). */
-export function OrdersBoard({ orders, store, lowStockCount, now, todayHeading, metrics }: OrdersBoardProps) {
+export function OrdersBoard({ orders, store, lowStockCount, now, todayHeading, metrics, actions }: OrdersBoardProps) {
   const router = useRouter();
   const { toast } = useToast();
   const { run, pendingId } = useOrderAction();
@@ -107,6 +109,7 @@ export function OrdersBoard({ orders, store, lowStockCount, now, todayHeading, m
         </div>
         <div className="flex items-center gap-2">
           <span className="hidden text-sm text-ink-muted sm:inline">{storeUrlLabel(store.slug)}</span>
+          {actions}
           <Button variant="secondary" onClick={share}>
             <Share2 aria-hidden />
             Compartir tienda

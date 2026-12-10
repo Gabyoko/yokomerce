@@ -1,6 +1,6 @@
 "use client";
 
-import { Gem, type LucideIcon, Package, ReceiptText, Store } from "lucide-react";
+import { Gem, type LucideIcon, Package, ReceiptText, Store, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
@@ -21,6 +21,7 @@ type NavItem = {
 const items: NavItem[] = [
   { href: "/panel", label: "Pedidos", shortLabel: "Pedidos", icon: ReceiptText, sidebar: true },
   { href: "/panel/productos", label: "Productos e inventario", shortLabel: "Productos", icon: Package, sidebar: true },
+  { href: "/panel/clientes", label: "Clientes", shortLabel: "Clientes", icon: Users, sidebar: true },
   { href: "/panel/configuracion", label: "Mi tienda", shortLabel: "Mi tienda", icon: Store, sidebar: true },
   { href: "/panel/plan", label: "Plan", shortLabel: "Plan", icon: Gem, sidebar: false },
 ];

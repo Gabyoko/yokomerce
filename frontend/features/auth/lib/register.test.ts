@@ -1,6 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createStoreInput, emptyRegisterDraft, type RegisterDraft, registerZones, validateRegisterStep } from "./register";
+import {
+  clearRegisterDraft,
+  createStoreInput,
+  emptyRegisterDraft,
+  loadRegisterDraft,
+  type RegisterDraft,
+  registerZones,
+  saveRegisterDraft,
+  validateRegisterStep,
+} from "./register";
 
 const filled: RegisterDraft = {
   ownerName: "Ana Torres",
@@ -64,5 +73,42 @@ describe("createStoreInput", () => {
   it("las zonas solo si hace delivery", () => {
     expect(registerZones(filled)).toEqual([{ name: "Surco", priceCents: 800, active: true }]);
     expect(registerZones({ ...filled, delivery: false })).toEqual([]);
+  });
+});
+
+describe("borrador guardado mientras se confirma el correo", () => {
+  const store: Record<string, string> = {};
+  beforeEach(() => {
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => store[k] ?? null,
+      setItem: (k: string, v: string) => (store[k] = v),
+      removeItem: (k: string) => delete store[k],
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("guarda todo menos la contraseña y lo recupera", () => {
+    saveRegisterDraft(filled);
+    expect(Object.values(store).join()).not.toContain("una-clave-larga");
+    expect(loadRegisterDraft()).toEqual({ ...filled, password: "" });
+    clearRegisterDraft();
+    expect(loadRegisterDraft()).toBeNull();
+  });
+
+  it("sin almacenamiento no falla", () => {
+    vi.stubGlobal("localStorage", {
+      getItem: () => {
+        throw new Error("bloqueado");
+      },
+      setItem: () => {
+        throw new Error("bloqueado");
+      },
+      removeItem: () => {
+        throw new Error("bloqueado");
+      },
+    });
+    expect(() => saveRegisterDraft(filled)).not.toThrow();
+    expect(loadRegisterDraft()).toBeNull();
+    expect(() => clearRegisterDraft()).not.toThrow();
   });
 });

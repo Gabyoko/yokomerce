@@ -2,7 +2,7 @@
 
 import { PartyPopper } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { ApiError } from "@/shared/api/client";
 import type { DeliveryZone, Store } from "@/shared/types";
@@ -16,6 +16,7 @@ import {
   HoursSection,
   PaymentsSection,
   StoreInfoSection,
+  AppearanceSection,
   StoreLinkCard,
 } from "./SettingsSections";
 
@@ -24,6 +25,8 @@ type SettingsFormProps = {
   zones: DeliveryZone[];
   /** Recién registrada: muestra un aviso de bienvenida. */
   welcome?: boolean;
+  /** Candado de Pro para la sección Apariencia; si viene, reemplaza al color y la portada. */
+  appearanceLock?: ReactNode;
 };
 
 function focusFirstError() {
@@ -43,7 +46,7 @@ function apiFieldErrors(error: unknown, prefix = ""): SettingsErrors | null {
 }
 
 /** Configuración de la tienda: datos, horario, entregas, funciones y pagos. */
-export function SettingsForm({ store, zones, welcome = false }: SettingsFormProps) {
+export function SettingsForm({ store, zones, welcome = false, appearanceLock }: SettingsFormProps) {
   const router = useRouter();
   const { toast } = useToast();
   const [saved, setSaved] = useState({ store, zones });
@@ -141,6 +144,7 @@ export function SettingsForm({ store, zones, welcome = false }: SettingsFormProp
 
       <StoreLinkCard slug={saved.store.slug} />
       <StoreInfoSection {...sectionProps} />
+      <AppearanceSection {...sectionProps} lockedNotice={appearanceLock} />
       <HoursSection {...sectionProps} />
       <DeliverySection {...sectionProps} />
       <FeaturesSection {...sectionProps} />

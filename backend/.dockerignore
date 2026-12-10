@@ -1,0 +1,15 @@
+# No van a la imagen: secretos, entornos, cachés, fotos locales y pruebas
+.env
+.env.*
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+uploads/
+tests/
+seed.py
+seed_data.json
+e2e_prepare.py
+dev_token.py
+openapi.json

@@ -1,6 +1,6 @@
 import { centsToInput, parseSolesInput } from "@/shared/lib/money";
 import { formatPeruPhone, normalizePeruPhone } from "@/shared/lib/phone";
-import type { DeliveryZone, PaymentMethod, Store, StoreFeatures, UpdateStoreInput, Weekday, ZoneInput } from "@/shared/types";
+import type { BrandColor, DeliveryZone, PaymentMethod, Store, StoreFeatures, UpdateStoreInput, Weekday, ZoneInput } from "@/shared/types";
 
 /*
  * Formulario de Configuración. El borrador guarda lo que escribe el dueño (precios como texto);
@@ -38,6 +38,8 @@ export type SettingsDraft = {
   description: string;
   logoUrl: string | null;
   coverUrl: string | null;
+  /** Color de la tienda (Pro); null = el de Yokomerce. */
+  brandColor: BrandColor | null;
   city: string;
   whatsapp: string;
   businessHours: Store["businessHours"];
@@ -60,6 +62,7 @@ export function toDraft(store: Store, zones: DeliveryZone[]): SettingsDraft {
     description: store.description,
     logoUrl: store.logoUrl,
     coverUrl: store.coverUrl,
+    brandColor: store.brandColor,
     city: store.city,
     whatsapp: formatPeruPhone(store.whatsapp),
     businessHours: store.businessHours,
@@ -187,6 +190,7 @@ export function settingsPatch(store: Store, draft: SettingsDraft): UpdateStoreIn
 
   if (draft.logoUrl !== store.logoUrl) patch.logoUrl = draft.logoUrl;
   if (draft.coverUrl !== store.coverUrl) patch.coverUrl = draft.coverUrl;
+  if (draft.brandColor !== store.brandColor) patch.brandColor = draft.brandColor;
 
   const whatsapp = normalizePeruPhone(draft.whatsapp);
   if (whatsapp && `51${whatsapp}` !== store.whatsapp) patch.whatsapp = whatsapp;

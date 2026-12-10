@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
-import { SUPABASE } from "@/shared/lib/supabase/config";
+import { supabaseConfig } from "@/shared/lib/supabase/config";
 
 /*
  * Corre antes de las páginas del panel, /ingresar y /registro (SPEC.md, sección 5, "Sesión"):
@@ -11,11 +11,9 @@ import { SUPABASE } from "@/shared/lib/supabase/config";
  * Es solo comodidad: quien protege los datos es el back, que verifica el token en cada petición.
  */
 export async function proxy(request: NextRequest) {
-  // Fase F (sin Supabase): la sesión es la cookie de prueba, no hay nada que revisar
-  if (!SUPABASE) return NextResponse.next();
-
+  const { url, key } = supabaseConfig();
   let response = NextResponse.next({ request });
-  const supabase = createServerClient(SUPABASE.url, SUPABASE.key, {
+  const supabase = createServerClient(url, key, {
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (toSet, headers) => {
@@ -52,5 +50,5 @@ function redirectKeepingCookies(request: NextRequest, from: NextResponse, path: 
 }
 
 export const config = {
-  matcher: ["/panel/:path*", "/ingresar", "/registro"],
+  matcher: ["/panel/:path*", "/ingresar", "/registro", "/nueva-clave"],
 };

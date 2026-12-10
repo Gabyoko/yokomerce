@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { DashboardAside, DashboardMetrics, getDashboardStats } from "@/features/dashboard";
-import { loadMyOrders, OrdersBoard } from "@/features/orders";
+import { ExportOrdersButton, loadMyOrders, OrdersBoard } from "@/features/orders";
 import { canUse } from "@/features/plans";
 import { loadMyProducts } from "@/features/products";
 import { loadMyStore } from "@/features/store-settings";
@@ -29,6 +29,7 @@ export default async function OrdersPage() {
         now={now.toISOString()}
         todayHeading={formatTodayHeading(now)}
         metrics={<DashboardMetrics stats={stats} fullStats={fullStats} />}
+        actions={<ExportOrdersButton locked={!canUse(store, "exportOrders")} />}
       />
       <aside className="xl:sticky xl:top-7">
         <DashboardAside

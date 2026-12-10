@@ -10,6 +10,8 @@ import { storeUrl, storeUrlLabel } from "@/shared/lib/site";
 import type { Weekday } from "@/shared/types";
 import { Button, Card, fieldControlStyles, Input, PhoneInput, Switch, Textarea } from "@/shared/ui";
 
+import { BRAND_COLOR_IDS, BRAND_COLORS, brandColorStyle } from "@/shared/lib/brand-colors";
+
 import { PAYMENT_METHODS, SETTINGS_LIMITS, type SettingsDraft, type SettingsErrors, WEEKDAY_LABELS, WEEKDAYS } from "../lib/settings";
 import { BRAND } from "@/shared/lib/brand";
 
@@ -105,20 +107,13 @@ export function StoreInfoSection({ draft, errors, update }: SectionProps) {
         onChange={(e) => update((d) => ({ ...d, description: e.target.value }))}
         error={errors.description}
       />
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="max-w-xs">
         <ImagePicker
           label="Logo"
           shape="square"
           hint="Una foto de tu logo o de tu producto estrella."
           value={draft.logoUrl}
           onChange={(url) => update((d) => ({ ...d, logoUrl: url }))}
-        />
-        <ImagePicker
-          label="Portada"
-          shape="wide"
-          hint="Va arriba de tu catálogo."
-          value={draft.coverUrl}
-          onChange={(url) => update((d) => ({ ...d, coverUrl: url }))}
         />
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
@@ -143,6 +138,63 @@ export function StoreInfoSection({ draft, errors, update }: SectionProps) {
 // ---------------------------------------------------------------------------
 
 const DEFAULT_HOURS = { open: "09:00", close: "19:00" };
+
+/**
+ * Color y portada de la tienda (plan Pro). Sin el plan, la página manda el candado (lockedNotice)
+ * y se muestra en lugar de los controles; lo que ya tenía no se borra.
+ */
+export function AppearanceSection({ draft, update, lockedNotice }: SectionProps & { lockedNotice?: ReactNode }) {
+  const selected = draft.brandColor ?? "terracota";
+  return (
+    <Section id="apariencia" title="Apariencia" description="El color y la portada de tu tienda, para que se vea como tu marca.">
+      {lockedNotice ? (
+        lockedNotice
+      ) : (
+        <>
+          <fieldset>
+            <legend className="mb-2.5 text-[15px] font-semibold">Color</legend>
+            <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
+              {BRAND_COLOR_IDS.map((id) => (
+                <label
+                  key={id}
+                  className={cn(
+                    "flex cursor-pointer flex-col items-center gap-1.5 rounded-control border border-border p-2 text-xs font-semibold",
+                    "hover:border-border-strong has-checked:border-ink has-checked:bg-bg",
+                    "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="brand-color"
+                    className="sr-only"
+                    checked={selected === id}
+                    onChange={() => update((d) => ({ ...d, brandColor: id === "terracota" ? null : id }))}
+                  />
+                  <span aria-hidden className="flex size-8 items-center justify-center rounded-full" style={{ background: BRAND_COLORS[id].primary }}>
+                    {selected === id && <Check size={16} className="text-white" />}
+                  </span>
+                  {BRAND_COLORS[id].name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {/* Vista previa con el color elegido */}
+          <div style={brandColorStyle(draft.brandColor)} className="flex flex-wrap items-center gap-3 rounded-control bg-primary-soft p-3">
+            <span className="inline-flex h-11 items-center rounded-control bg-primary px-4 text-sm font-bold text-white">Agregar al carrito</span>
+            <span className="text-sm font-semibold text-primary-hover">Así se verán tus botones</span>
+          </div>
+          <ImagePicker
+            label="Portada"
+            shape="wide"
+            hint="Va arriba de tu catálogo."
+            value={draft.coverUrl}
+            onChange={(url) => update((d) => ({ ...d, coverUrl: url }))}
+          />
+        </>
+      )}
+    </Section>
+  );
+}
 
 export function HoursSection({ draft, errors, update }: SectionProps) {
   const setDay = (day: Weekday, hours: SettingsDraft["businessHours"][Weekday]) =>

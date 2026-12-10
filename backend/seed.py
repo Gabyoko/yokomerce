@@ -3,8 +3,8 @@ Carga las tres tiendas de prueba (SPEC.md, sección 6) en la base de datos.
 
     python -m uv run python seed.py
 
-BORRA todos los datos y vuelve a cargarlos. Lee seed_data.json, que es la misma definición que usa
-la API de prueba del front (frontend/mocks/data), y la arma igual que frontend/mocks/data/build.ts:
+BORRA todos los datos y vuelve a cargarlos. Lee seed_data.json (la definición que usaba la API de
+prueba del front en la fase F) y la arma igual que lo hacía ella:
 mismos ids, fechas relativas a ahora (en Lima), totales calculados desde las variantes y movimientos
 de stock coherentes, aplicados con las reglas del agregado StockItem.
 """
@@ -55,7 +55,7 @@ class SeedError(Exception):
 
 
 def slugify(value: str) -> str:
-    """ "Verde oliva" → "verde-oliva", "Tamaño" → "tamano" (igual que build.ts)."""
+    """ "Verde oliva" → "verde-oliva", "Tamaño" → "tamano" (igual que en la API de prueba de la fase F)."""
     plain = unicodedata.normalize("NFD", value)
     plain = "".join(ch for ch in plain if not unicodedata.combining(ch)).lower()
     return re.sub(r"^-|-$", "", re.sub(r"[^a-z0-9]+", "-", plain))
@@ -73,7 +73,7 @@ def _to_int32(value: int) -> int:
 
 
 def make_token(seed: str) -> str:
-    """Mismo token público que build.ts, para que los links de prueba coincidan."""
+    """Mismo token público que en la API de prueba de la fase F, para que los links de prueba coincidan."""
     hash_ = _to_int32(2166136261)
     for char in seed:
         hash_ = _imul(_to_int32(hash_ ^ ord(char)), 16777619)

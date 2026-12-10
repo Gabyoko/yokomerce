@@ -201,3 +201,24 @@ def test_limite_de_pedidos_por_celular(client, fresh):
 def test_cuerpo_invalido(client, fresh):
     response = client.post("/public/orders", json=[1, 2])
     assert response.status_code == 400 and response.json()["fields"] == {"body": "El pedido no es válido."}
+
+
+def test_limite_de_pedidos_por_ip_en_una_tienda(client, fresh, monkeypatch):
+    from app.modules.ordering.application.ip_limit import ip_order_limit
+
+    monkeypatch.setattr(ip_order_limit, "limit", 2)
+    for _ in range(2):
+        assert client.post("/public/orders", json=order_body()).status_code == 201
+    # Otro celular, misma conexión: se frena
+    blocked = client.post("/public/orders", json=order_body())
+    assert blocked.status_code == 429
+    assert blocked.json()["error"] == "rate_limited" and blocked.json()["ok"] is False
+    # Los intentos frenados no reservan stock ni crean pedidos; otra tienda sigue funcionando
+    other = order_body(
+        storeSlug="fundalab",
+        items=[{"variantId": "va_fl_cargador-rapido", "quantity": 1, "customValues": {}}],
+        fulfillment={"type": "pickup"},
+        deliveryDate=None,
+    )
+    response = client.post("/public/orders", json=other)
+    assert response.status_code == 201, response.json()

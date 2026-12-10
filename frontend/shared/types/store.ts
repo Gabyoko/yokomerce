@@ -11,13 +11,17 @@ export interface StoreFeatures {
   shipping: boolean;
 }
 
+/** Paleta del plan Pro (los tonos están en shared/lib/brand-colors.ts). */
+export type BrandColor = "terracota" | "vino" | "rosa" | "morado" | "azul" | "petroleo" | "bosque" | "grafito";
+
 export interface Store {
   id: string;
   slug: string;
   name: string;
   description: string;
   logoUrl: string | null;
-  coverUrl: string | null;
+  coverUrl: string | null;             // Pro
+  brandColor: BrandColor | null;       // Pro; null = el color de Yokomerce
   city: string;
   whatsapp: string;                    // "51912345678"
   businessHours: Record<Weekday, { open: string; close: string } | null>; // "09:00"
@@ -68,6 +72,7 @@ export type UpdateStoreInput = Partial<
     | "description"
     | "logoUrl"
     | "coverUrl"
+    | "brandColor"
     | "city"
     | "whatsapp"
     | "businessHours"

@@ -1,10 +1,8 @@
 /*
  * Cliente HTTP único (SPEC.md, sección 5). Ningún otro archivo hace fetch a la API.
  * Funciona en componentes de servidor y de cliente.
- * Al conectar el backend real (fase C) solo cambian NEXT_PUBLIC_API_URL y authHeaders().
+ * Envía el token de la sesión de Supabase (si hay) y convierte los errores { error, message } en ApiError.
  */
-import { SUPABASE } from "@/shared/lib/supabase/config";
-
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -18,10 +16,20 @@ export class ApiError extends Error {
   }
 }
 
-/** Cookie que dice qué tienda de prueba es "la mía" en la fase F. */
-export const MOCK_STORE_COOKIE = "mock_store";
-
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await request(path, init);
+  return res.json() as Promise<T>;
+}
+
+/** Descarga un archivo de la API (ej. exportar pedidos). El nombre sale de Content-Disposition. */
+export async function apiDownload(path: string, fallbackName: string): Promise<{ blob: Blob; filename: string }> {
+  const res = await request(path, {});
+  const match = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "");
+  return { blob: await res.blob(), filename: match?.[1] ?? fallbackName };
+}
+
+/** Hace la petición con la sesión y convierte los errores { error, message } en ApiError. */
+async function request(path: string, init: RequestInit): Promise<Response> {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL;
   if (!baseUrl) throw new Error("Falta NEXT_PUBLIC_API_URL. Cópiala de .env.example a .env.local.");
 
@@ -41,35 +49,13 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
       body,
     );
   }
-  return res.json() as Promise<T>;
+  return res;
 }
 
-/** Valor de una cookie en el navegador. */
-function readBrowserCookie(name: string): string | undefined {
-  return document.cookie
-    .split("; ")
-    .find((row) => row.startsWith(`${name}=`))
-    ?.slice(name.length + 1);
-}
-
-// Fase C (Supabase configurado): envía { "Authorization": "Bearer <token>" } de la sesión real.
-// Fase F (sin Supabase): lee la cookie mock_store y envía { "X-Mock-Store": "<slug>" }.
-// En el servidor la sesión sale de las cookies de la petición; en el navegador, del cliente de Supabase.
+/** Sesión del dueño: { "Authorization": "Bearer <token>" } de Supabase, o nada si no hay sesión. */
 async function authHeaders(): Promise<Record<string, string>> {
-  if (SUPABASE) {
-    const token = await sessionToken();
-    return token ? { Authorization: `Bearer ${token}` } : {};
-  }
-
-  let store: string | undefined;
-  if (typeof window === "undefined") {
-    // Import dinámico: next/headers solo existe en el servidor
-    const { cookies } = await import("next/headers");
-    store = (await cookies()).get(MOCK_STORE_COOKIE)?.value;
-  } else {
-    store = readBrowserCookie(MOCK_STORE_COOKIE);
-  }
-  return store ? { "X-Mock-Store": decodeURIComponent(store) } : {};
+  const token = await sessionToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 /**

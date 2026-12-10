@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { createPickupOrder, loginAs, resetApi, simpleProduct } from "./helpers";
+import { API, createPickupOrder, loginAs, ownerAuth, simpleProduct } from "./helpers";
 
 /*
  * Capturas de todas las pantallas en 390 y 1440 px (SPEC.md, sección 11, F8).
@@ -25,13 +25,12 @@ let productId = "";
 let cart = "";
 
 test.beforeAll(async ({ request }) => {
-  await resetApi(request);
   const { product, variant } = await simpleProduct(request, STORE);
   productId = product.id;
   cart = JSON.stringify([{ variantId: variant.id, quantity: 2, customValues: {} }]);
   const order = await createPickupOrder(request, STORE, variant.id);
   orderToken = order.publicToken;
-  const orders = (await (await request.get("/api/mock/me/orders", { headers: { "X-Mock-Store": STORE } })).json()) as {
+  const orders = (await (await request.get(`${API}/me/orders`, { headers: ownerAuth(STORE) })).json()) as {
     id: string;
     publicToken: string;
   }[];
@@ -42,6 +41,7 @@ const screens = (): Screen[] => [
   { name: "01-landing", path: "/", ready: "Tu catálogo y tus pedidos, por fin en orden." },
   { name: "02-registro", path: "/registro", ready: "Empecemos" },
   { name: "03-ingresar", path: "/ingresar", ready: "Ingresa a tu tienda" },
+  { name: "03b-recuperar", path: "/recuperar", ready: "¿Olvidaste tu contraseña?" },
   { name: "04-catalogo", path: `/${STORE}`, ready: "Dulces de Ana" },
   { name: "05-producto", path: `/${STORE}/p/pr_da_torta-chocolate`, ready: "Torta de chocolate" },
   { name: "06-carrito", path: `/${STORE}/carrito`, ready: "Continuar" },
@@ -82,11 +82,11 @@ const screens = (): Screen[] => [
   { name: "15-editar-producto", path: `/panel/productos/${productId}`, ready: "Precio y stock" },
   { name: "16-configuracion", path: "/panel/configuracion", ready: "Horario de atención" },
   { name: "17-plan", path: "/panel/plan", ready: "Tu plan" },
+  { name: "18-clientes", path: "/panel/clientes", ready: "que te compraron" },
 ];
 
 test("capturas de todas las pantallas", async ({ page, context }, testInfo) => {
   test.setTimeout(180_000);
-  await loginAs(context, STORE);
   // El carrito vive en el navegador: se carga antes de abrir las páginas
   await page.addInitScript(
     ([key, value]) => {
@@ -101,8 +101,14 @@ test("capturas de todas las pantallas", async ({ page, context }, testInfo) => {
     if (message.type() === "error") errors.push(message.text());
   });
 
+  let loggedIn = false;
   for (const screen of screens()) {
     await test.step(screen.name, async () => {
+      // Las pantallas públicas y de ingreso se ven sin sesión; el panel, como dueño de la tienda
+      if (screen.path.startsWith("/panel") && !loggedIn) {
+        await loginAs(context, STORE);
+        loggedIn = true;
+      }
       await page.goto(screen.path);
       await expect(page.getByText(screen.ready).filter({ visible: true }).first()).toBeVisible();
       await screen.before?.(page);

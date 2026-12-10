@@ -75,7 +75,8 @@ export function VariantsEditor({ draft, errors, onChange }: VariantsEditorProps)
         </p>
       )}
 
-      <div className="overflow-x-auto">
+      {/* relative: el texto oculto de cada interruptor (sr-only) queda dentro de la tabla y no ensancha la página */}
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[30rem] border-separate border-spacing-0 text-sm">
           <thead>
             <tr className="text-left text-[13px] text-ink-muted">

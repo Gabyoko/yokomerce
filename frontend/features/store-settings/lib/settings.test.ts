@@ -12,6 +12,7 @@ const store: Store = {
   description: "Tortas",
   logoUrl: null,
   coverUrl: null,
+  brandColor: null,
   city: "Santiago de Surco",
   whatsapp: "51912345678",
   businessHours: { mon: open, tue: open, wed: open, thu: open, fri: open, sat: open, sun: null },

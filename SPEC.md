@@ -28,6 +28,8 @@ Fase C:  Páginas → features/*/api.ts → apiFetch → backend real
 
 Las páginas y las funciones `api.ts` de cada feature no cambian entre fases. Solo cambia `NEXT_PUBLIC_API_URL` y la parte de autenticación dentro de `apiFetch` (sección 5).
 
+> **Hoy (después de C4):** la API de prueba (`mocks/` y `app/api/mock/`) ya no existe. El front llama siempre al backend real (`NEXT_PUBLIC_API_URL=http://localhost:8000` en desarrollo) con la sesión de Supabase. Lo que sigue sobre la fase F queda como historia del proyecto.
+
 **Reglas de la fase F:**
 - Los tipos de `shared/types/` son el contrato. El backend los implementará igual.
 - Nada fuera de `mocks/` y `app/api/mock/` importa de `mocks/`.
@@ -182,13 +184,17 @@ export interface StoreFeatures {
   shipping: boolean;
 }
 
+/** Paleta del plan Pro; los tonos de cada color están en frontend/shared/lib/brand-colors.ts. */
+export type BrandColor = "terracota" | "vino" | "rosa" | "morado" | "azul" | "petroleo" | "bosque" | "grafito";
+
 export interface Store {
   id: string;
   slug: string;
   name: string;
   description: string;
   logoUrl: string | null;
-  coverUrl: string | null;
+  coverUrl: string | null;             // Pro
+  brandColor: BrandColor | null;       // Pro; null = el color de Yokomerce
   city: string;
   whatsapp: string;                    // "51912345678"
   businessHours: Record<Weekday, { open: string; close: string } | null>; // "09:00"
@@ -364,6 +370,15 @@ export interface DashboardStats {
   lowStockCount: number;
   topProducts: { name: string; units: number }[];
 }
+
+// shared/types/customer.ts (plan Pro)
+export interface CustomerSummary {
+  name: string;                        // el nombre de su pedido más reciente
+  phone: string;                       // 9 dígitos
+  ordersCount: number;                 // sin contar cancelados ni vencidos
+  totalCents: Cents;                   // suma de sus pedidos pagados (pagado, preparando o entregado)
+  lastOrderAt: ISODateTime;
+}
 // --- Entradas del panel (agregadas en la fase F2) ---
 
 // shared/types/store.ts
@@ -459,11 +474,12 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   return res.json() as Promise<T>;
 }
 
-// Fase F: lee la cookie mock_store y envía { "X-Mock-Store": "<slug>" }.
-//         En el servidor con cookies() de next/headers; en el cliente con document.cookie.
-// Fase C: envía { "Authorization": "Bearer <token>" } de la sesión real.
+// Envía { "Authorization": "Bearer <token>" } de la sesión de Supabase, o nada si no hay sesión.
+// En el servidor la lee de las cookies de la petición; en el navegador, del cliente de Supabase.
+// (En la fase F enviaba { "X-Mock-Store": "<slug>" } con la cookie mock_store.)
 async function authHeaders(): Promise<Record<string, string>> {
-  // implementación de la fase actual
+  const token = await sessionToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 ```
 
@@ -489,6 +505,8 @@ async function authHeaders(): Promise<Record<string, string>> {
 | `listZones()` / `saveZones(zones)` | `GET` / `PUT /me/zones` (`ZoneInput[]`) → `DeliveryZone[]` | store-settings | stores |
 | `listCategories()` / `saveCategories(c)` | `GET` / `PUT /me/categories` (`CategoryInput[]`) → `Category[]` | products | catalog |
 | `getDashboardStats()` | `GET /me/stats` → `DashboardStats` | dashboard | reporting |
+| `listCustomers()` | `GET /me/customers?search=` → `CustomerSummary[]` (los más recientes primero; Pro) | customers | reporting |
+| `exportOrders(path)` | `GET /me/orders/export?from=&to=` → archivo CSV (Pro) | orders | ordering |
 | `listOrders({ status?, search? })` | `GET /me/orders?status=&search=` → `Order[]` | orders | ordering |
 | `getOrder(id)` | `GET /me/orders/:id` → `Order` | orders | ordering |
 | `confirmPayment(id)` | `POST /me/orders/:id/confirm-payment` → `Order` | orders | ordering |
@@ -506,9 +524,9 @@ async function authHeaders(): Promise<Record<string, string>> {
 
 **Reglas del panel:** las listas de zonas y categorías se guardan completas (las que no vienen se borran; los productos de una categoría borrada quedan sin categoría). Al editar un producto se conservan los ids de opciones, valores y variantes que ya existen; el stock de una variante existente solo cambia con ajustes, y no se puede quitar una variante con unidades reservadas (`409 variant_reserved`). Crear productos por encima del límite del plan responde `403 plan_limit`; el historial de stock en el plan gratis, `403 plan_required` (solo si `NEXT_PUBLIC_PLANS_ENFORCED=true`). `apiFetch` no envía `Content-Type: application/json` cuando el cuerpo es `FormData`.
 
-**Sesión en la fase F:** no hay login real. Una cookie `mock_store` guarda qué tienda es "la mía" (por defecto `dulcesdeana`), `apiFetch` la envía en la cabecera `X-Mock-Store` y la API de prueba la usa en los endpoints `/me/*`. En desarrollo, el panel muestra un selector para cambiar entre las tres tiendas de prueba y comprobar que las funciones configurables se comportan bien. Las pantallas de `/ingresar` y `/registro` existen pero solo simulan el flujo. Este modo sigue activo mientras `NEXT_PUBLIC_SUPABASE_URL` esté vacía (se elimina en C4).
+**Sesión en la fase F (eliminada en C4):** no había login real. Una cookie `mock_store` guarda qué tienda es "la mía" (por defecto `dulcesdeana`), `apiFetch` la envía en la cabecera `X-Mock-Store` y la API de prueba la usa en los endpoints `/me/*`. En desarrollo, el panel muestra un selector para cambiar entre las tres tiendas de prueba y comprobar que las funciones configurables se comportan bien. Las pantallas de `/ingresar` y `/registro` existen pero solo simulan el flujo. Se eliminó en C4: ahora la sesión es siempre la de Supabase.
 
-**Sesión real (fase C):** el dueño crea su cuenta e ingresa con **correo y contraseña** en Supabase Auth (`@supabase/supabase-js` y `@supabase/ssr`); el front solo usa la Project URL y la publishable key, que son públicas. La sesión se guarda en cookies para que los componentes de servidor también la lean, y `apiFetch` envía su token como `Authorization: Bearer`. El registro crea la cuenta al final del paso 3, justo antes de `POST /me/store`; si el correo ya tiene cuenta (registro a medias), entra con la misma contraseña, y si ya hay sesión no vuelve a pedirla. `proxy.ts` renueva la sesión, lleva de `/panel` a `/ingresar?next=…` sin sesión y de `/ingresar` al panel con sesión. En el panel, `401` lleva a `/ingresar` y `404 no_store` a `/registro`. El link mágico y Google quedan para después: necesitan un servicio de correo propio (SMTP), porque el de Supabase solo envía a los miembros del proyecto y pocos correos por hora.
+**Sesión real (fase C):** el dueño crea su cuenta e ingresa con **correo y contraseña** en Supabase Auth (`@supabase/supabase-js` y `@supabase/ssr`); el front solo usa la Project URL y la publishable key, que son públicas. La sesión se guarda en cookies para que los componentes de servidor también la lean, y `apiFetch` envía su token como `Authorization: Bearer`. El registro crea la cuenta al final del paso 3, justo antes de `POST /me/store`; si el correo ya tiene cuenta (registro a medias), entra con la misma contraseña, y si ya hay sesión no vuelve a pedirla. `proxy.ts` renueva la sesión, lleva de `/panel` a `/ingresar?next=…` sin sesión y de `/ingresar` al panel con sesión. En el panel, `401` lleva a `/ingresar` y `404 no_store` a `/registro`. **Recuperar contraseña y confirmar correo:** `/recuperar` pide el correo (`resetPasswordForEmail`) y `/nueva-clave` guarda la nueva (`updateUser`). Los links de los correos llegan a `app/auth/confirm/route.ts`, que abre la sesión (`verifyOtp` con `token_hash`, o `exchangeCodeForSession` con `code`) y lleva a `next`: solo `/panel…`, `/registro` o `/nueva-clave`. Si "Confirm email" está activo, el registro guarda lo llenado (sin la contraseña) en `localStorage` y, al volver del link, termina de crear la tienda. El link mágico y Google quedan para después: necesitan un servicio de correo propio (SMTP), porque el de Supabase solo envía a los miembros del proyecto y pocos correos por hora.
 
 **Sesión en el backend real (fase B):** el login lo hace **Supabase Auth** desde el front. Los endpoints `/me/*` reciben `Authorization: Bearer <token>` y el back verifica la firma con las claves públicas de Supabase. Respuestas: `401 unauthorized` (sin token o token inválido), `404 no_store` (sesión válida, todavía sin tienda: el front lleva a `/registro`), `409 email_in_use` (ese correo ya es de otra cuenta) y `503 auth_unavailable` (no se pudo revisar la sesión: reintentar sin cerrarla). `POST /me/store` responde `409 store_exists` si el usuario ya tiene tienda (una por dueño).
 
@@ -520,9 +538,16 @@ async function authHeaders(): Promise<Record<string, string>> {
 
 **Planes en el backend real:** el plan gratis recibe `403 plan_limit` al pasar de 20 productos y `403 plan_required` en el historial de stock; en `/me/stats` recibe en 0 las ventas de la semana, el ticket promedio y la lista de lo más vendido (con candado en el front). Durante la beta (`PLANS_ENFORCED=false`) todos son Pro. El Pro se activa a mano con `backend/set_plan.py`.
 
-**Pruebas en la fase F:** `POST /api/mock/dev/reset` vuelve la API de prueba a los datos iniciales. Solo existe en desarrollo, lo usan las pruebas de Playwright y no es parte del contrato.
+**Funciones Pro agregadas en C4:**
+- **Exportar pedidos:** `GET /me/orders/export?from=AAAA-MM-DD&to=AAAA-MM-DD` (días de Lima, el último incluido; por defecto del 1 del mes a hoy; hasta un año). Responde un CSV en UTF-8 con BOM, separado por comas, con una fila por pedido (número, fecha, hora, estado, cliente, celular, entrega, distrito o ciudad, dirección, referencia, fecha de entrega, pago, productos, subtotal, envío, total, pagado el, nota). El nombre va en `Content-Disposition` (expuesto por CORS). Todo texto que empiece con `=`, `+`, `-` o `@` lleva un apóstrofo delante, para que Excel no lo ejecute como fórmula. Errores: `400 validation` con `fields.from` o `fields.to`, `403 plan_required`.
+- **Clientes:** `GET /me/customers` agrupa los pedidos de la tienda por celular. Un cliente que solo tiene pedidos cancelados o vencidos no aparece. `403 plan_required` en el plan gratis.
+- **Color y portada:** `PATCH /me/store` acepta `brandColor` (solo los 8 de la paleta; si no, `400` con `fields.brandColor`) y `coverUrl`. Sin el plan, poner un valor nuevo responde `403 plan_required`, pero se puede dejar igual o quitar (al vencer el plan no se borra nada). La tienda pública muestra el color y la portada solo si el plan lo permite (`storeTheme()` en `features/plans`).
 
-## 6. Datos de prueba (`mocks/`)
+**Pruebas en navegador (desde C4):** Playwright corre contra el backend real en un entorno aparte: back en el puerto 8100 con la base `yokomerce_e2e` y front de producción en el 3100 (carpeta `.next-e2e`). Antes de cada corrida, `tests/e2e/preparar.setup.ts` crea o abre las cuentas de Supabase `e2e.<tienda>@example.com` (contraseña `E2E_OWNER_PASSWORD` en `frontend/.env.local`), y `backend/e2e_prepare.py` recarga las tres tiendas de prueba a nombre de esas cuentas. Ese script se niega a tocar una base cuyo nombre no termine en `_e2e`. Así las pruebas nunca tocan la base de desarrollo.
+
+## 6. Datos de prueba (`backend/seed_data.json`)
+
+Hoy se cargan con `backend/seed.py` (antes vivían en `frontend/mocks/data`).
 
 Tres tiendas que cubren las combinaciones de funciones. Cada una con 6 a 10 productos, 8 a 15 pedidos en distintos estados (de los últimos 7 días) y movimientos de stock coherentes.
 
@@ -616,8 +641,9 @@ Ver pedido: https://yokomerce.pe/dulcesdeana/pedido/<publicToken>
 | `/panel/productos/nuevo`, `/panel/productos/[id]` | Crear y editar producto |
 | `/panel/configuracion` | Datos de la tienda y funciones |
 | `/panel/plan` | Plan actual y mejora a Pro |
+| `/panel/clientes` | Clientes de la tienda (Pro) |
 
-Slugs reservados: `panel`, `registro`, `ingresar`, `api`, `admin`, `planes`, `ayuda`, `terminos`, `privacidad`, `dev`.
+Slugs reservados: `panel`, `registro`, `ingresar`, `api`, `admin`, `planes`, `ayuda`, `terminos`, `privacidad`, `dev`, `recuperar`, `nueva-clave`, `auth`.
 
 - El catálogo se renderiza en el servidor con metadatos Open Graph (nombre, descripción, portada) para que el link se vea bien al compartirlo.
 - El carrito vive en el navegador (`localStorage`, una clave por tienda, siempre dentro de try/catch). Guarda solo `variantId`, `quantity` y `customValues`; precios y disponibilidad se vuelven a pedir a la API.
@@ -649,8 +675,10 @@ Durante la beta todo es gratis, pero la lógica de planes existe desde el inicio
 ```ts
 // features/plans/lib/plans.ts
 export const PLANS = {
-  free: { maxProducts: 20, maxMembers: 1, statsRange: "today", showBranding: true, stockHistory: false },
-  pro:  { maxProducts: null, maxMembers: 5, statsRange: "all", showBranding: false, stockHistory: true },
+  free: { maxProducts: 20, maxMembers: 1, statsRange: "today", showBranding: true, stockHistory: false,
+          exportOrders: false, customers: false, customTheme: false },
+  pro:  { maxProducts: null, maxMembers: 5, statsRange: "all", showBranding: false, stockHistory: true,
+          exportOrders: true, customers: true, customTheme: true },
 } as const;
 ```
 
@@ -659,7 +687,8 @@ export const PLANS = {
 - Las funciones de Pro bloqueadas se muestran con candado y enlace a `/panel/plan`; no se ocultan.
 - Pedidos ilimitados en todos los planes.
 - Plan vencido: nunca se borra nada. Si supera un límite, no puede crear más hasta bajar o renovar. 7 días de gracia.
-- Precio del Pro: [PRECIO]. El cobro inicial es manual.
+- Precio del Pro: **S/ 20 al mes** (`PRO_PRICE_CENTS = 2000`). El cobro inicial es manual.
+- El Pro incluye: productos ilimitados, exportar pedidos a Excel, lista de clientes, color y portada de la tienda, historial de stock, métricas completas y tienda sin la marca de Yokomerce. `maxMembers` existe en los límites, pero todavía no hay pantalla para invitar personas, así que no se anuncia.
 
 ## 11. Etapas
 
@@ -687,7 +716,7 @@ Cada etapa termina con algo que se puede probar en el navegador y en el celular.
 15. **C1 · Verificar el contrato.** Generar tipos de TypeScript desde el OpenAPI del backend (`npx openapi-typescript <url>/openapi.json -o shared/types/generated.ts`) y compararlos con `shared/types/`. Corregir cualquier diferencia antes de conectar. Queda automatizado: `backend/export_openapi.py` → `npm run contract` → `npm run typecheck` (revisa `frontend/shared/types/contract.check.ts`).
 16. **C2 · Autenticación real.** Pantallas de `/ingresar` y `/registro` contra el backend y `authHeaders()` con el token real.
 17. **C3 · Cambiar el link.** `NEXT_PUBLIC_API_URL` apunta al backend. Probar módulo por módulo: catálogo, pedidos, productos, stock.
-18. **C4 · Limpieza y despliegue.** Eliminar `mocks/` y `app/api/mock/`, ejecutar Playwright contra el backend real, desplegar front y back.
+18. **C4 · Limpieza y despliegue.** Eliminar `mocks/` y `app/api/mock/`, ejecutar Playwright contra el backend real, desplegar front y back. Hecho: limpieza y Playwright. Pendiente: despliegue.
 
 ## 12. Requisitos del backend (fase B)
 
@@ -820,7 +849,11 @@ Todos los cambios de stock registran un `stock_movements` en la misma transacci�
 - Login: correo y contraseña (después, link mágico y Google). Se recomienda delegar la verificación de identidad en un servicio administrado y que el backend valide sus tokens, en lugar de manejar contraseñas propias.
 - El público solo lee tiendas activas, productos visibles, variantes activas (precio y disponibilidad, no `on_hand` ni `reserved`), campos extra, categorías y zonas activas. No lee pedidos salvo por `public_token`.
 - Validación de todas las entradas en el servidor con las reglas de la sección 7.
-- Límite de pedidos por IP y por teléfono.
+- Límite de pedidos por IP y por teléfono. Por celular: 5 por hora. Por IP: 20 por hora **en cada tienda** (en Perú muchos celulares comparten IP; un límite global bloquearía a clientes reales). El de IP vive en la memoria del proceso (`ordering/application/ip_limit.py`), no guarda IPs en la base y cuenta solo pedidos creados. La IP real sale de `X-Forwarded-For` contando `TRUSTED_PROXY_HOPS` desde el final (Render: 1), porque lo de la izquierda lo puede escribir el cliente.
+- RLS activado en todas las tablas (migración `activar_rls_en_todas_las_tablas`): la API REST de Supabase, que usa la clave publishable, no puede leer ni escribir nada. El back entra como dueño de las tablas y no le afecta. Una prueba falla si una tabla nueva queda sin RLS.
+- En producción el back no arranca sin `AUTH_JWKS_URL`, con `AUTH_DEV_SECRET` o con fotos en disco (`STORAGE_BACKEND` debe ser `supabase`).
+- Cabeceras de seguridad en el front (`next.config.ts`): sin marcos de otros sitios, `nosniff` y `Referrer-Policy` que no revela la ruta (los links de pedido llevan su token).
+- Despliegue: ver `DESPLIEGUE.md` (front en Vercel, back con `backend/Dockerfile` en Render, base y fotos en Supabase).
 - Imágenes: solo jpg, png y webp, rutas por tienda, escritura solo para miembros de esa tienda.
 - Datos del cliente: solo los necesarios para el pedido. Página de privacidad.
 
@@ -841,4 +874,4 @@ Todos los cambios de stock registran un `stock_movements` en la misma transacci�
 
 **Fase C**
 - Los tipos generados desde el OpenAPI coinciden con `shared/types/`.
-- Las mismas pruebas de Playwright de la fase F pasan contra el backend real.
+- Las mismas pruebas de Playwright de la fase F pasan contra el backend real (hecho en C4: `npx playwright test`).

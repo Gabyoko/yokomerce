@@ -15,6 +15,7 @@
 
 # next.js
 /.next/
+/.next-e2e/
 /out/
 
 # production
@@ -44,4 +45,5 @@ next-env.d.ts
 # playwright
 /tests/e2e/.resultados/
 /tests/e2e/capturas/
+/tests/e2e/.auth/
 /playwright-report/

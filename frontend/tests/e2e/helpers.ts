@@ -1,21 +1,29 @@
+import { readFileSync } from "node:fs";
+
 import type { APIRequestContext, BrowserContext } from "@playwright/test";
 
-export const API = "/api/mock";
+import { E2E } from "./env";
 
-/** Vuelve la API de prueba a los datos iniciales (solo existe en desarrollo). */
-export async function resetApi(request: APIRequestContext) {
-  const res = await request.post(`${API}/dev/reset`);
-  if (!res.ok()) throw new Error(`No se pudo reiniciar la API de prueba (${res.status()})`);
-}
+/** Back real del entorno de pruebas. */
+export const API = E2E.api;
 
 /** Celular peruano distinto en cada llamada (la API limita 5 pedidos por hora por celular). */
 export function randomPhone(): string {
   return `9${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
 }
 
-/** Sesión simulada de la fase F: elige qué tienda es "la mía" en el panel. */
+type SavedState = { cookies: Parameters<BrowserContext["addCookies"]>[0] };
+
+/** Entra al panel como el dueño de una tienda de prueba (sesión guardada por preparar.setup.ts). */
 export async function loginAs(context: BrowserContext, slug: string) {
-  await context.addCookies([{ name: "mock_store", value: slug, url: "http://localhost:3000" }]);
+  const state = JSON.parse(readFileSync(`${E2E.authDir}/${slug}.json`, "utf-8")) as SavedState;
+  await context.addCookies(state.cookies);
+}
+
+/** Cabecera con el token del dueño, para llamar a /me/* directo. */
+export function ownerAuth(slug: string): Record<string, string> {
+  const tokens = JSON.parse(readFileSync(`${E2E.authDir}/tokens.json`, "utf-8")) as Record<string, string>;
+  return { Authorization: `Bearer ${tokens[slug]}` };
 }
 
 type CatalogVariant = { id: string; label: string; available: number };

@@ -31,3 +31,13 @@ def app():
 @pytest.fixture
 def client(app):
     return TestClient(app, raise_server_exceptions=False)
+
+
+@pytest.fixture(autouse=True)
+def reset_ip_limit():
+    """Cada prueba empieza con el contador de pedidos por IP en cero (todas usan la misma IP)."""
+    from app.modules.ordering.application.ip_limit import ip_order_limit
+
+    ip_order_limit.clear()
+    yield
+    ip_order_limit.clear()

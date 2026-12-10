@@ -1,6 +1,7 @@
 """Endpoints del panel contra la base real con los datos de prueba (SPEC.md, secciones 5 y 7)."""
 
 import copy
+import dataclasses
 from datetime import UTC, datetime, timedelta
 
 import jwt
@@ -374,7 +375,7 @@ def test_ocultar_producto(client, fresh):
 
 
 def test_limite_de_productos_del_plan(client, fresh, enforced, monkeypatch):
-    monkeypatch.setitem(plans.PLANS, "free", plans.Plan(7, 1, False, True, False))
+    monkeypatch.setitem(plans.PLANS, "free", dataclasses.replace(plans.PLANS["free"], max_products=7))
     response = client.post("/me/products", json=polo(), headers=auth(DA))
     assert response.status_code == 403 and response.json()["error"] == "plan_limit"
     # Taller Norte es Pro

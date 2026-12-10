@@ -7,7 +7,7 @@ export const SLUG_MIN = 3;
 export const SLUG_MAX = 30;
 
 /** SPEC.md, sección 8. */
-export const RESERVED_SLUGS = ["panel", "registro", "ingresar", "api", "admin", "planes", "ayuda", "terminos", "privacidad", "dev"];
+export const RESERVED_SLUGS = ["panel", "registro", "ingresar", "api", "admin", "planes", "ayuda", "terminos", "privacidad", "dev", "recuperar", "nueva-clave", "auth"];
 
 const stripAccents = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { authErrorMessage, isExistingAccount, safeNextPath } from "./auth-errors";
+import { authErrorMessage, isExistingAccount, safeEmailLinkPath, safeNextPath } from "./auth-errors";
 
 describe("authErrorMessage", () => {
   it("traduce los códigos conocidos", () => {
@@ -37,6 +37,20 @@ describe("safeNextPath", () => {
   it("todo lo demás va al panel", () => {
     for (const next of [null, undefined, "", "/", "https://otro.com", "//otro.com/panel", String.raw`/panel\..\x`, "/registro"]) {
       expect(safeNextPath(next)).toBe("/panel");
+    }
+  });
+});
+
+describe("safeEmailLinkPath", () => {
+  it("acepta el panel, el registro y la página de nueva contraseña", () => {
+    expect(safeEmailLinkPath("/nueva-clave")).toBe("/nueva-clave");
+    expect(safeEmailLinkPath("/registro")).toBe("/registro");
+    expect(safeEmailLinkPath("/panel/pedidos/or_1")).toBe("/panel/pedidos/or_1");
+  });
+
+  it("cualquier otra cosa va al panel", () => {
+    for (const next of [null, "", "https://otro.com", "//otro.com", "/registro-falso", "/nueva-claveX", String.raw`/panel\x`]) {
+      expect(safeEmailLinkPath(next)).toBe("/panel");
     }
   });
 });

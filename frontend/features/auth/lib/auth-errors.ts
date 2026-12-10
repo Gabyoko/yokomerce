@@ -21,6 +21,8 @@ const MESSAGES: Record<string, string> = {
   signup_disabled: "Por ahora no se pueden crear cuentas nuevas.",
   email_provider_disabled: "Por ahora no se pueden crear cuentas nuevas.",
   user_banned: "Esta cuenta está suspendida.",
+  same_password: "La nueva contraseña debe ser distinta de la anterior.",
+  otp_expired: "El link venció o ya se usó. Pide uno nuevo.",
   over_request_rate_limit: "Hiciste muchos intentos. Espera un minuto y vuelve a probar.",
   over_email_send_rate_limit: "Hiciste muchos intentos. Espera un minuto y vuelve a probar.",
 };
@@ -42,4 +44,14 @@ export function isExistingAccount(error: AuthErrorLike): boolean {
 export function safeNextPath(next: string | null | undefined): string {
   if (!next || !next.startsWith("/panel") || next.startsWith("//") || next.includes("\\")) return "/panel";
   return next;
+}
+
+/** Páginas a las que puede llevar un link del correo (confirmar cuenta o cambiar la contraseña). */
+const AFTER_EMAIL_LINK = ["/panel", "/registro", "/nueva-clave"];
+
+/** A dónde ir después de abrir un link del correo. Solo páginas propias, nunca otro sitio. */
+export function safeEmailLinkPath(next: string | null | undefined): string {
+  if (!next || next.startsWith("//") || next.includes("\\")) return "/panel";
+  const allowed = AFTER_EMAIL_LINK.some((path) => next === path || next.startsWith(`${path}/`) || next.startsWith(`${path}?`));
+  return allowed ? next : "/panel";
 }

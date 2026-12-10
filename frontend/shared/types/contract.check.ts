@@ -16,6 +16,7 @@ import type {
   CreateOrderInput,
   CreateOrderResult,
   CreateStoreInput,
+  CustomerSummary,
   CustomField,
   DashboardStats,
   DeliveryZone,
@@ -70,6 +71,7 @@ export type ContractResponses = [
   Expect<Same<Back["DashboardStats"], DashboardStats>>,
   Expect<Same<Back["UploadedImage"], { url: string }>>,
   Expect<Same<Back["SlugAvailability"], { available: boolean }>>,
+  Expect<Same<Back["CustomerSummary"], CustomerSummary>>,
 ];
 
 // --- Entradas ---

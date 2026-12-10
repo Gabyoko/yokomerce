@@ -1,4 +1,4 @@
-import { apiFetch } from "@/shared/api/client";
+import { apiDownload, apiFetch } from "@/shared/api/client";
 import type { Order, OrderStatus } from "@/shared/types";
 
 const orderPath = (id: string) => `/me/orders/${encodeURIComponent(id)}`;
@@ -40,4 +40,9 @@ export function cancelOrder(id: string): Promise<Order> {
 /** Nota interna del negocio (el cliente no la ve). */
 export function updateOrderNotes(id: string, notes: string | null): Promise<Order> {
   return apiFetch<Order>(orderPath(id), { method: "PATCH", body: JSON.stringify({ notes }) });
+}
+
+/** GET /me/orders/export?from=&to= — archivo CSV para Excel (plan Pro). */
+export function exportOrders(path: string) {
+  return apiDownload(path, "pedidos.csv");
 }

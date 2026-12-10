@@ -10,3 +10,4 @@ export { ProductImage } from "./components/ProductImage";
 export { storeInitials } from "./lib/store-info";
 export { loadCatalog, loadProduct } from "./queries";
 export { StoreBranding } from "./components/StoreBranding";
+export { StoreTheme } from "./components/StoreTheme";

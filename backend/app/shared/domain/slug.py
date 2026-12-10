@@ -5,7 +5,21 @@ from dataclasses import dataclass
 
 # SPEC.md, sección 8
 RESERVED_SLUGS = frozenset(
-    {"panel", "registro", "ingresar", "api", "admin", "planes", "ayuda", "terminos", "privacidad", "dev"}
+    {
+        "panel",
+        "registro",
+        "ingresar",
+        "api",
+        "admin",
+        "planes",
+        "ayuda",
+        "terminos",
+        "privacidad",
+        "dev",
+        "recuperar",
+        "nueva-clave",
+        "auth",
+    }
 )
 
 # Minúsculas, números y guiones; de 3 a 30 caracteres; sin guion al inicio ni al final

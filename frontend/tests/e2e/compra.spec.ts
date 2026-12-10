@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { loginAs, randomPhone, resetApi } from "./helpers";
+import { loginAs, randomPhone } from "./helpers";
 
 /*
  * Compra completa en las tres tiendas (SPEC.md, sección 13), en celular y computadora:
@@ -74,10 +74,6 @@ const STORES: StoreCase[] = [
     date: false,
   },
 ];
-
-test.beforeAll(async ({ request }) => {
-  await resetApi(request);
-});
 
 for (const store of STORES) {
   test(`compra completa en ${store.name}`, async ({ page, context }, testInfo) => {

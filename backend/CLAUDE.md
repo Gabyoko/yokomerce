@@ -65,8 +65,9 @@ No agregues capas de DDD a los módulos simples. Si un módulo simple empieza a 
 - `uv run fastapi dev app/main.py` para desarrollo (Swagger en `http://localhost:8000/docs`)
 - `docker compose up -d` para levantar PostgreSQL en desarrollo
 - `uv run alembic upgrade head` para aplicar migraciones
-- `uv run python seed.py` para borrar todo y cargar las tres tiendas de prueba (lee `seed_data.json`, exportado de `frontend/mocks/data`)
-- `uv run python dev_token.py dulcesdeana` crea un token para probar `/me/*` en `/docs` (botón Authorize), sin cuenta de Supabase; solo desarrollo
+- `uv run python seed.py` para borrar todo y cargar las tres tiendas de prueba (lee `seed_data.json`). Solo en tu base de desarrollo: también borra las tiendas que hayas creado
+- `uv run python e2e_prepare.py` lo usa Playwright (frontend/tests/e2e) para preparar la base `yokomerce_e2e`; se niega a tocar otra base
+- `uv run python dev_token.py dulcesdeana` crea un token para probar `/me/*` en `/docs` (botón Authorize), sin cuenta de Supabase; solo desarrollo y solo si `AUTH_JWKS_URL` está vacío (con Supabase configurado el back acepta solo sus tokens)
 - `uv run python set_plan.py dulcesdeana pro --dias 30` activa el plan Pro de una tienda (el cobro es manual)
 - `uv run python export_openapi.py` guarda el contrato en `openapi.json` (después de cambiar un esquema; el front lo compara con `npm run contract`)
 - `uv run pytest` antes de dar una tarea por terminada (las de integración usan la base `yokomerce_test`)

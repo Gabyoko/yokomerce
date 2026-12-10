@@ -85,3 +85,36 @@ ANY_VARIANT = "(select variant_id from stock_items where on_hand > 0 limit 1)"
 def test_la_base_rechaza_datos_imposibles(seeded, sql):
     with pytest.raises(IntegrityError), seeded.begin() as connection:
         connection.execute(text(sql))
+
+
+# --- RLS: la API REST de Supabase no puede tocar las tablas ---
+
+
+def test_todas_las_tablas_tienen_rls(engine):
+    with engine.connect() as connection:
+        without_rls = connection.execute(
+            text(
+                "select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace "
+                "where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity"
+            )
+        ).scalars()
+        assert list(without_rls) == [], "Tabla sin RLS: agrega una migración que lo active (ver activar_rls)"
+
+
+def test_un_rol_como_el_de_supabase_no_ve_ningun_dato(seeded):
+    """Como los roles anon/authenticated de Supabase: con permiso de lectura, pero sin reglas de RLS."""
+    with seeded.begin() as connection:
+        connection.execute(text("drop role if exists api_publica_prueba"))
+        connection.execute(text("create role api_publica_prueba nologin"))
+        connection.execute(text("grant usage on schema public to api_publica_prueba"))
+        connection.execute(text("grant select, insert on all tables in schema public to api_publica_prueba"))
+        try:
+            connection.execute(text("set local role api_publica_prueba"))
+            for table in ("orders", "stores", "users", "stock_items"):
+                assert connection.execute(text(f"select count(*) from {table}")).scalar_one() == 0, table
+            connection.execute(text("reset role"))
+        finally:
+            connection.execute(text("reset role"))
+            connection.execute(text("revoke all on all tables in schema public from api_publica_prueba"))
+            connection.execute(text("revoke usage on schema public from api_publica_prueba"))
+            connection.execute(text("drop role api_publica_prueba"))

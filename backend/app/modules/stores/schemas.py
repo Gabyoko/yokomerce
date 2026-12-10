@@ -36,6 +36,11 @@ class BusinessHours(CamelModel):
     sun: OpeningHours | None
 
 
+# Paleta del plan Pro: colores que se leen bien con texto blanco (el front tiene los tonos de cada uno)
+BrandColor = Literal["terracota", "vino", "rosa", "morado", "azul", "petroleo", "bosque", "grafito"]
+BRAND_COLORS: tuple[str, ...] = BrandColor.__args__  # type: ignore[attr-defined]
+
+
 class Store(CamelModel):
     id: str
     slug: str
@@ -43,6 +48,7 @@ class Store(CamelModel):
     description: str
     logo_url: str | None
     cover_url: str | None
+    brand_color: BrandColor | None = Field(description="Color de la tienda (Pro); null = el de Yokomerce")
     city: str
     whatsapp: str = Field(description='Con prefijo: "51912345678"')
     business_hours: BusinessHours
@@ -102,6 +108,7 @@ class UpdateStoreInput(CamelModel):
     description: str | None = None
     logo_url: str | None = None
     cover_url: str | None = None
+    brand_color: BrandColor | None = None
     city: str | None = None
     whatsapp: str | None = None
     business_hours: BusinessHours | None = None

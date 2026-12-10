@@ -11,7 +11,6 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_API_URL", "http://api.test");
   vi.stubGlobal("fetch", fetchMock);
   vi.stubGlobal("window", {});
-  vi.stubGlobal("document", { cookie: "" });
 });
 
 afterEach(() => {

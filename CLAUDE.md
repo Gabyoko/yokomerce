@@ -21,7 +21,7 @@ Lee solo la sección de `SPEC.md` que necesite la tarea actual.
 2. **Fase B:** backend real en FastAPI que implementa exactamente el mismo contrato.
 3. **Fase C:** se conecta cambiando `NEXT_PUBLIC_API_URL` y la autenticación de `apiFetch`.
 
-Fase actual: **F**. No crees nada en `backend/` hasta que se pida la fase B.
+Fase actual: **C**. Front y back están conectados con la sesión real de Supabase; la API de prueba de la fase F ya no existe. Listo para desplegar: ver `DESPLIEGUE.md`.
 
 ## El contrato manda
 

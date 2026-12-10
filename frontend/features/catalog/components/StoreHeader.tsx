@@ -1,5 +1,6 @@
 import { MapPin, Package, Store as StoreIcon, Truck } from "lucide-react";
 
+import { storeTheme } from "@/features/plans";
 import type { Catalog } from "@/shared/types";
 import { Badge } from "@/shared/ui";
 
@@ -14,14 +15,16 @@ const deliveryIcons: Record<string, typeof Truck> = {
 /** Portada, logo, nombre y badges de horario y entrega (design/Main.dc.html). */
 export function StoreHeader({ catalog }: { catalog: Catalog }) {
   const { store } = catalog;
+  // La portada es del plan Pro: sin el plan se muestra el fondo de color
+  const { coverUrl } = storeTheme(store);
   const status = getOpenStatus(store.businessHours);
   const deliveries = getDeliveryLabels(catalog);
 
   return (
     <header className="flex flex-col">
-      {store.coverUrl ? (
+      {coverUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={store.coverUrl} alt="" className="h-28 w-full object-cover sm:h-40 lg:rounded-card" />
+        <img src={coverUrl} alt="" className="h-28 w-full object-cover sm:h-40 lg:rounded-card" />
       ) : (
         <div aria-hidden className="h-28 w-full bg-primary-soft sm:h-40 lg:rounded-card" />
       )}

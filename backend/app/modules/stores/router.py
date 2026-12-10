@@ -5,6 +5,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Body, Depends, status
 
 from app.modules.iam.public import CurrentUser, get_current_store, get_current_user, rename_user
+from app.modules.subscriptions.public import can_customize_theme
 from app.shared.db import UnitOfWork, get_uow
 from app.shared.openapi import json_body
 from app.shared.validation import text
@@ -54,7 +55,9 @@ def create_my_store(
     openapi_extra=json_body(UpdateStoreInput),
 )
 def update_my_store(store: MyStore, uow: Uow, body: Annotated[Any, Body()] = None) -> Store:
-    model = service.update_store(uow.session, store.id, body)
+    model = service.update_store(
+        uow.session, store.id, body, can_customize=can_customize_theme(store.plan, store.plan_expires_at)
+    )
     updated = service.to_store(uow.session, model)
     uow.commit()
     return updated

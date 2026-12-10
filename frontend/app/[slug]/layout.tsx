@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { StoreBranding } from "@/features/catalog";
+import { StoreBranding, StoreTheme } from "@/features/catalog";
 import { StoreShell } from "@/shared/ui/layout";
 
 export default function StoreLayout({ children, params }: LayoutProps<"/[slug]">) {
@@ -12,6 +12,10 @@ export default function StoreLayout({ children, params }: LayoutProps<"/[slug]">
         </Suspense>
       }
     >
+      {/* Color de la tienda (plan Pro) */}
+      <Suspense>
+        <StoreTheme params={params} />
+      </Suspense>
       {children}
     </StoreShell>
   );

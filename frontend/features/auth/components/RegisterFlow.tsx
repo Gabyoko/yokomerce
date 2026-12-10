@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, CircleAlert, CircleCheck, LoaderCircle, Plus, Trash2 } from "lucide-react";
+import { Camera, CircleAlert, CircleCheck, LoaderCircle, MailCheck, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
@@ -13,7 +13,10 @@ import { SITE_URL } from "@/shared/lib/site";
 import { Button, Field, fieldControlStyles, fieldDescribedBy, Input, PhoneInput, Switch, useToast } from "@/shared/ui";
 
 import {
+  clearRegisterDraft,
   createStoreInput,
+  loadRegisterDraft,
+  saveRegisterDraft,
   emptyRegisterDraft,
   QUESTIONS,
   REGISTER_STEPS,
@@ -54,6 +57,8 @@ export function RegisterFlow() {
   const [slugStatus, setSlugStatus] = useState<SlugStatus>("idle");
   const [logo, setLogo] = useState<{ file: File; preview: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  /** Se creó la cuenta pero falta confirmar el correo ("Confirm email" activo en Supabase). */
+  const [confirmEmail, setConfirmEmail] = useState(false);
   /** Correo de la sesión actual: undefined mientras se revisa, null si no hay sesión. */
   const [sessionEmail, setSessionEmail] = useState<string | null | undefined>(undefined);
   const needsAccount = sessionEmail === null;
@@ -63,7 +68,16 @@ export function RegisterFlow() {
 
   useEffect(() => {
     currentEmail()
-      .then(setSessionEmail)
+      .then((email) => {
+        setSessionEmail(email);
+        // Volvió del link para confirmar el correo: lo que llenó antes está guardado, solo falta crear la tienda
+        const saved = email ? loadRegisterDraft() : null;
+        if (saved) {
+          setDraft(saved);
+          setSlugTouched(true);
+          setStep(REGISTER_STEPS);
+        }
+      })
       .catch(() => setSessionEmail(null));
   }, []);
 
@@ -126,6 +140,12 @@ export function RegisterFlow() {
         // Un error inesperado (no de Supabase) queda en la consola para poder revisarlo
         if (!(error instanceof AuthFailure)) console.error("No se pudo crear la cuenta", error);
         setSubmitting(false);
+        if (error instanceof AuthFailure && error.code === "confirm_email") {
+          saveRegisterDraft(draft);
+          setConfirmEmail(true);
+          window.scrollTo({ top: 0 });
+          return;
+        }
         setStep(1);
         const message = error instanceof AuthFailure ? error.message : "Revisa tu conexión e inténtalo otra vez.";
         if (error instanceof AuthFailure && error.code === "weak_password") setErrors({ password: message });
@@ -166,7 +186,25 @@ export function RegisterFlow() {
     } catch {
       toast({ tone: "info", title: "Tu tienda está creada", description: "Algunos datos no se guardaron. Revísalos en Configuración." });
     }
+    clearRegisterDraft();
     router.push("/panel/configuracion?bienvenida=1");
+  }
+
+  if (confirmEmail) {
+    return (
+      <AuthShell>
+        <div className="flex flex-col items-center gap-3 pt-6 text-center">
+          <span className="flex size-18 items-center justify-center rounded-full bg-whatsapp-soft text-whatsapp">
+            <MailCheck aria-hidden size={34} />
+          </span>
+          <h1 className="font-display text-[26px] font-bold tracking-tight">Confirma tu correo</h1>
+          <p className="text-[15px] text-ink-muted">
+            Te enviamos un link a <span className="font-semibold text-ink">{draft.email.trim()}</span>. Ábrelo y terminamos de crear tu
+            tienda con lo que ya llenaste. Revisa también la carpeta de spam.
+          </p>
+        </div>
+      </AuthShell>
+    );
   }
 
   const titles = [

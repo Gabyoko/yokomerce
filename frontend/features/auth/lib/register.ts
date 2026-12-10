@@ -1,6 +1,7 @@
 import { slugProblem } from "@/features/store-settings";
 import { parseSolesInput } from "@/shared/lib/money";
 import { normalizePeruPhone } from "@/shared/lib/phone";
+import { BRAND } from "@/shared/lib/brand";
 import type { CreateStoreInput, ZoneInput } from "@/shared/types";
 
 import { PASSWORD_MIN } from "./auth-errors";
@@ -132,4 +133,37 @@ export function createStoreInput(draft: RegisterDraft): CreateStoreInput {
 export function registerZones(draft: RegisterDraft): ZoneInput[] {
   if (!draft.delivery) return [];
   return draft.zones.map((zone) => ({ name: zone.name.trim(), priceCents: parseSolesInput(zone.price) ?? 0, active: true }));
+}
+
+/*
+ * Registro con "Confirm email" activo: la cuenta se crea pero la sesión llega recién al abrir el link
+ * del correo. Mientras tanto se guarda lo que llenó (sin la contraseña) para terminar sin repetir nada.
+ */
+const SAVED_DRAFT_KEY = `${BRAND.storagePrefix}:registro`;
+
+export function saveRegisterDraft(draft: RegisterDraft): void {
+  try {
+    localStorage.setItem(SAVED_DRAFT_KEY, JSON.stringify({ ...draft, password: "" }));
+  } catch {
+    // Sin almacenamiento (modo privado): tendrá que volver a llenar el registro
+  }
+}
+
+/** Lo guardado, o null si no hay o no es válido. */
+export function loadRegisterDraft(): RegisterDraft | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVED_DRAFT_KEY) ?? "null") as Partial<RegisterDraft> | null;
+    if (!saved || typeof saved.name !== "string" || typeof saved.slug !== "string" || !saved.answers) return null;
+    return { ...emptyRegisterDraft(), ...saved, password: "" };
+  } catch {
+    return null;
+  }
+}
+
+export function clearRegisterDraft(): void {
+  try {
+    localStorage.removeItem(SAVED_DRAFT_KEY);
+  } catch {
+    // Nada que borrar
+  }
 }

@@ -12,11 +12,11 @@ from app.modules.subscriptions.public import get_subscription, start_free_plan
 from app.shared.domain.ids import new_id
 from app.shared.domain.phone import PhoneNumber
 from app.shared.domain.slug import Slug
-from app.shared.errors import Conflict, NotFound, ValidationFailed
+from app.shared.errors import Conflict, LimitReached, NotFound, ValidationFailed
 from app.shared.validation import FieldErrors, is_int, is_object, text
 
 from .models import DeliveryZoneModel, StoreMemberModel, StoreModel
-from .schemas import DeliveryZone, SlugAvailability, Store
+from .schemas import BRAND_COLORS, DeliveryZone, SlugAvailability, Store
 
 WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 PAYMENT_METHODS = ("yape", "plin", "cash", "transfer")
@@ -44,6 +44,7 @@ def to_store(session: Session, model: StoreModel) -> Store:
         description=model.description,
         logo_url=model.logo_url,
         cover_url=model.cover_url,
+        brand_color=model.brand_color,  # type: ignore[arg-type]
         city=model.city,
         whatsapp=model.whatsapp,
         business_hours=model.business_hours,  # type: ignore[arg-type]
@@ -137,6 +138,7 @@ def create_store(session: Session, user_id: str, body: Any) -> StoreModel:
         description="",
         logo_url=None,
         cover_url=None,
+        brand_color=None,
         city=city,
         whatsapp=phone.whatsapp,
         business_hours={day: None if day == "sun" else DEFAULT_HOURS for day in WEEKDAYS},
@@ -212,8 +214,11 @@ def _validate_hours(value: Any, errors: FieldErrors) -> dict[str, Any] | None:
     return hours
 
 
-def update_store(session: Session, store_id: str, body: Any) -> StoreModel:
-    """PATCH /me/store: cambia solo los campos que vienen. El link no se puede cambiar."""
+def update_store(session: Session, store_id: str, body: Any, can_customize: bool = True) -> StoreModel:
+    """
+    PATCH /me/store: cambia solo los campos que vienen. El link no se puede cambiar.
+    can_customize: el plan permite color y portada. Sin él se pueden quitar, pero no poner.
+    """
     store = session.scalar(select(StoreModel).where(StoreModel.id == store_id).with_for_update())
     if store is None:
         raise NotFound("Esta tienda no existe.")
@@ -235,6 +240,17 @@ def update_store(session: Session, store_id: str, body: Any) -> StoreModel:
             patch["description"] = description
         else:
             errors.add("description", "Máximo 300 letras.")
+    # Sin el plan: se puede dejar igual o quitar lo que ya tenía (no se borra nada al vencer), pero no poner algo nuevo
+    current_theme = {"coverUrl": store.cover_url, "brandColor": store.brand_color}
+    if not can_customize and any(
+        data.get(key) is not None and data.get(key) != current for key, current in current_theme.items()
+    ):
+        raise LimitReached("El color y la portada de tu tienda son parte del plan Pro.", code="plan_required")
+    if "brandColor" in data:
+        if data["brandColor"] is None or data["brandColor"] in BRAND_COLORS:
+            patch["brand_color"] = data["brandColor"]
+        else:
+            errors.add("brandColor", "Elige uno de los colores de la lista.")
     for key, column in (("logoUrl", "logo_url"), ("coverUrl", "cover_url")):
         if key in data:
             if data[key] is not None and not text(data[key]):

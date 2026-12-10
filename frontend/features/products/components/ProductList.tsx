@@ -223,7 +223,7 @@ export function ProductList({ products, categories, madeToOrderEnabled, productL
 
               {/* Computadora: inventario por combinación con panel lateral */}
               <div className={cn("hidden gap-5 lg:grid", selected ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : "")}>
-                <Card padding="none" className="overflow-x-auto">
+                <Card padding="none" className="relative overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-bg text-left text-[13px] text-ink-muted">
                       <tr>

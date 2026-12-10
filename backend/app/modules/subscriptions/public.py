@@ -41,3 +41,16 @@ def has_full_stats(plan: str, expires_at: datetime | None) -> bool:
 
 def can_see_stock_history(plan: str, expires_at: datetime | None) -> bool:
     return plan_of(plan, expires_at).stock_history
+
+
+def can_export_orders(plan: str, expires_at: datetime | None) -> bool:
+    return plan_of(plan, expires_at).export_orders
+
+
+def can_see_customers(plan: str, expires_at: datetime | None) -> bool:
+    return plan_of(plan, expires_at).customers
+
+
+def can_customize_theme(plan: str, expires_at: datetime | None) -> bool:
+    """Color de la tienda y foto de portada."""
+    return plan_of(plan, expires_at).custom_theme

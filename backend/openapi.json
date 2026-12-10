@@ -401,6 +401,45 @@
         "title": "CustomerInput",
         "type": "object"
       },
+      "CustomerSummary": {
+        "description": "Un cliente de la tienda, agrupado por celular (frontend/shared/types/customer.ts).",
+        "properties": {
+          "lastOrderAt": {
+            "format": "date-time",
+            "title": "Lastorderat",
+            "type": "string"
+          },
+          "name": {
+            "description": "El nombre de su pedido más reciente",
+            "title": "Name",
+            "type": "string"
+          },
+          "ordersCount": {
+            "description": "Pedidos sin contar cancelados ni vencidos",
+            "title": "Orderscount",
+            "type": "integer"
+          },
+          "phone": {
+            "description": "9 dígitos: \"912345678\"",
+            "title": "Phone",
+            "type": "string"
+          },
+          "totalCents": {
+            "description": "Suma de sus pedidos pagados (pagado, preparando o entregado)",
+            "title": "Totalcents",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "phone",
+          "ordersCount",
+          "totalCents",
+          "lastOrderAt"
+        ],
+        "title": "CustomerSummary",
+        "type": "object"
+      },
       "DashboardStats": {
         "properties": {
           "averageTicketCents": {
@@ -1709,6 +1748,28 @@
       },
       "Store": {
         "properties": {
+          "brandColor": {
+            "anyOf": [
+              {
+                "enum": [
+                  "terracota",
+                  "vino",
+                  "rosa",
+                  "morado",
+                  "azul",
+                  "petroleo",
+                  "bosque",
+                  "grafito"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Color de la tienda (Pro); null = el de Yokomerce",
+            "title": "Brandcolor"
+          },
           "businessHours": {
             "$ref": "#/components/schemas/BusinessHours"
           },
@@ -1841,6 +1902,7 @@
           "description",
           "logoUrl",
           "coverUrl",
+          "brandColor",
           "city",
           "whatsapp",
           "businessHours",
@@ -1946,6 +2008,28 @@
       "UpdateStoreInput": {
         "description": "Solo los campos que cambian. El link (slug) no se puede cambiar.",
         "properties": {
+          "brandColor": {
+            "anyOf": [
+              {
+                "enum": [
+                  "terracota",
+                  "vino",
+                  "rosa",
+                  "morado",
+                  "azul",
+                  "petroleo",
+                  "bosque",
+                  "grafito"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Brandcolor"
+          },
           "businessHours": {
             "anyOf": [
               {
@@ -2506,6 +2590,67 @@
         ]
       }
     },
+    "/me/customers": {
+      "get": {
+        "operationId": "get_my_customers_me_customers_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CustomerSummary"
+                  },
+                  "title": "Response Get My Customers Me Customers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "`{ error: \"plan_required\", message }`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Mis clientes (plan Pro)",
+        "tags": [
+          "métricas"
+        ]
+      }
+    },
     "/me/orders": {
       "get": {
         "operationId": "list_my_orders_me_orders_get",
@@ -2575,6 +2720,82 @@
           }
         ],
         "summary": "Mis pedidos, más recientes primero",
+        "tags": [
+          "pedidos"
+        ]
+      }
+    },
+    "/me/orders/export": {
+      "get": {
+        "operationId": "export_my_orders_me_orders_export_get",
+        "parameters": [
+          {
+            "description": "AAAA-MM-DD (Lima); por defecto, el 1 del mes",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "AAAA-MM-DD (Lima); por defecto, el 1 del mes",
+              "title": "From"
+            }
+          },
+          {
+            "description": "AAAA-MM-DD (Lima), incluido; por defecto, hoy",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "AAAA-MM-DD (Lima), incluido; por defecto, hoy",
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "Archivo CSV, una fila por pedido"
+          },
+          "400": {
+            "description": "`{ error: \"validation\", message, fields: { from?, to? } }`"
+          },
+          "403": {
+            "description": "`{ error: \"plan_required\", message }`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Exportar mis pedidos a Excel (CSV, plan Pro)",
         "tags": [
           "pedidos"
         ]

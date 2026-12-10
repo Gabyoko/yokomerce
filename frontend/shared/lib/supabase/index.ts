@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export { SUPABASE } from "./config";
+export { supabaseConfig } from "./config";
 
 /**
  * Cliente de Supabase en el navegador. Se carga solo al usarlo (import dinámico): si se cargara

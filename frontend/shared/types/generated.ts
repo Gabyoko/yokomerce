@@ -39,6 +39,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mis clientes (plan Pro) */
+        get: operations["get_my_customers_me_customers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/orders": {
         parameters: {
             query?: never;
@@ -48,6 +65,23 @@ export interface paths {
         };
         /** Mis pedidos, más recientes primero */
         get: operations["list_my_orders_me_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/orders/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exportar mis pedidos a Excel (CSV, plan Pro) */
+        get: operations["export_my_orders_me_orders_export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -515,6 +549,37 @@ export interface components {
             name: string;
             /** Phone */
             phone: string;
+        };
+        /**
+         * CustomerSummary
+         * @description Un cliente de la tienda, agrupado por celular (frontend/shared/types/customer.ts).
+         */
+        CustomerSummary: {
+            /**
+             * Lastorderat
+             * Format: date-time
+             */
+            lastOrderAt: string;
+            /**
+             * Name
+             * @description El nombre de su pedido más reciente
+             */
+            name: string;
+            /**
+             * Orderscount
+             * @description Pedidos sin contar cancelados ni vencidos
+             */
+            ordersCount: number;
+            /**
+             * Phone
+             * @description 9 dígitos: "912345678"
+             */
+            phone: string;
+            /**
+             * Totalcents
+             * @description Suma de sus pedidos pagados (pagado, preparando o entregado)
+             */
+            totalCents: number;
         };
         /** DashboardStats */
         DashboardStats: {
@@ -996,6 +1061,11 @@ export interface components {
         };
         /** Store */
         Store: {
+            /**
+             * Brandcolor
+             * @description Color de la tienda (Pro); null = el de Yokomerce
+             */
+            brandColor: ("terracota" | "vino" | "rosa" | "morado" | "azul" | "petroleo" | "bosque" | "grafito") | null;
             businessHours: components["schemas"]["BusinessHours"];
             /** City */
             city: string;
@@ -1085,6 +1155,11 @@ export interface components {
          * @description Solo los campos que cambian. El link (slug) no se puede cambiar.
          */
         UpdateStoreInput: {
+            /**
+             * Brandcolor
+             * @default null
+             */
+            brandColor?: ("terracota" | "vino" | "rosa" | "morado" | "azul" | "petroleo" | "bosque" | "grafito") | null;
             /** @default null */
             businessHours?: components["schemas"]["BusinessHours"] | null;
             /**
@@ -1348,6 +1423,44 @@ export interface operations {
             };
         };
     };
+    get_my_customers_me_customers_get: {
+        parameters: {
+            query?: {
+                search?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerSummary"][];
+                };
+            };
+            /** @description `{ error: "plan_required", message }` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_my_orders_me_orders_get: {
         parameters: {
             query?: {
@@ -1368,6 +1481,54 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Order"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_my_orders_me_orders_export_get: {
+        parameters: {
+            query?: {
+                /** @description AAAA-MM-DD (Lima); por defecto, el 1 del mes */
+                from?: string | null;
+                /** @description AAAA-MM-DD (Lima), incluido; por defecto, hoy */
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archivo CSV, una fila por pedido */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description `{ error: "validation", message, fields: { from?, to? } }` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `{ error: "plan_required", message }` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

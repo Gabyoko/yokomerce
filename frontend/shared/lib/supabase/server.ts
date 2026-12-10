@@ -1,4 +1,4 @@
-import { SUPABASE } from "./config";
+import { supabaseConfig } from "./config";
 
 /**
  * Cliente de Supabase en componentes de servidor: lee la sesión de las cookies.
@@ -9,7 +9,7 @@ import { SUPABASE } from "./config";
  * Imports dinámicos: apiFetch también se usa en el navegador, donde next/headers no existe.
  */
 export async function serverSupabase() {
-  if (!SUPABASE) throw new Error("Falta NEXT_PUBLIC_SUPABASE_URL o NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY en .env.local.");
+  const { url, key } = supabaseConfig();
   const { cookies } = await import("next/headers");
   const store = await cookies();
   // Supabase mira la hora para saber si el token venció. connection() le dice a Next.js que esto
@@ -17,7 +17,7 @@ export async function serverSupabase() {
   const { connection } = await import("next/server");
   await connection();
   const { createServerClient } = await import("@supabase/ssr");
-  return createServerClient(SUPABASE.url, SUPABASE.key, {
+  return createServerClient(url, key, {
     cookies: {
       getAll: () => store.getAll(),
       setAll: (toSet) => {

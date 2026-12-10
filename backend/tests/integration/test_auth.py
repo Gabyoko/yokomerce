@@ -191,6 +191,9 @@ def test_sin_configuracion_nadie_entra(client, seeded, monkeypatch):
         {"app_env": "production", "auth_dev_secret": "x" * 40, "auth_jwks_url": JWKS_URL, "auth_issuer": ISSUER},
         {"auth_jwks_url": JWKS_URL, "auth_issuer": None},
         {"auth_dev_secret": "corto"},
+        # En producción las fotos no pueden ir al disco del servidor (se borra al reiniciar)
+        {"app_env": "production", "auth_jwks_url": JWKS_URL, "auth_issuer": ISSUER, "storage_backend": "local"},
+        {"trusted_proxy_hops": -1},
     ],
 )
 def test_configuracion_insegura_no_arranca(values):
@@ -200,7 +203,15 @@ def test_configuracion_insegura_no_arranca(values):
 
 
 def test_produccion_correcta_arranca():
-    settings = Settings(app_env="production", auth_jwks_url=JWKS_URL, auth_issuer=ISSUER, auth_dev_secret=None)
+    settings = Settings(
+        app_env="production",
+        auth_jwks_url=JWKS_URL,
+        auth_issuer=ISSUER,
+        auth_dev_secret=None,
+        storage_backend="supabase",
+        supabase_url="https://proyecto.supabase.co",
+        supabase_service_key="clave-de-prueba",
+    )
     assert settings.auth_audience == "authenticated"
 
 

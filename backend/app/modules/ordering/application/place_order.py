@@ -22,6 +22,7 @@ from app.shared.errors import RateLimited, ValidationFailed
 
 from ..domain.order import Fulfillment, FulfillmentType, Order, OrderItem, PaymentMethod
 from ..infrastructure import repository
+from .ip_limit import ip_order_limit
 
 MAX_QUANTITY = 99
 ORDERS_PER_HOUR_PER_PHONE = 5
@@ -173,7 +174,8 @@ def _validate(session: Any, body: dict[str, Any], store: Store, now: datetime) -
     return clean, fields
 
 
-def place_order(uow: UnitOfWork, body: Any) -> Order:
+def place_order(uow: UnitOfWork, body: Any, client_ip: str | None = None) -> Order:
+    """client_ip: IP de quien hace el pedido, para el límite por IP (ver ip_limit.py)."""
     if not isinstance(body, dict):
         raise ValidationFailed("Revisa los datos del pedido.", fields={"body": "El pedido no es válido."}, ok=False)
     session = uow.session
@@ -191,6 +193,8 @@ def place_order(uow: UnitOfWork, body: Any) -> Order:
 
     if repository.count_since_by_phone(session, clean["phone"], now - timedelta(hours=1)) >= ORDERS_PER_HOUR_PER_PHONE:
         raise RateLimited("Hiciste varios pedidos seguidos. Espera un rato e inténtalo otra vez.", ok=False)
+    if not ip_order_limit.allows(store.slug, client_ip, now):
+        raise RateLimited("Se hicieron muchos pedidos seguidos desde tu conexión. Espera un rato.", ok=False)
 
     order = Order.place(
         id=new_id("or"),
@@ -211,4 +215,5 @@ def place_order(uow: UnitOfWork, body: Any) -> Order:
     uow.publish(*order.pull_events())  # type: ignore[arg-type]
     # Aquí inventory reserva el stock; si no alcanza lanza OutOfStock y se deshace todo
     uow.commit()
+    ip_order_limit.record(store.slug, client_ip, now)
     return order

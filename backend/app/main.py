@@ -74,6 +74,8 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        # El front lee el nombre del archivo al exportar pedidos (/me/orders/export)
+        expose_headers=["Content-Disposition"],
     )
     register_error_handlers(app)
     app.include_router(health_router)

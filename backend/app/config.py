@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     supabase_service_key: str | None = None
     supabase_bucket: str = "imagenes"
 
+    # Cuántos proxies del hosting hay delante de la API (Render: 1). Con 0 se usa la IP de la conexión.
+    # Sirve para saber la IP real del cliente en el límite de pedidos por IP (app/shared/client_ip.py)
+    trusted_proxy_hops: int = 0
+
     # "false" durante la beta: todos se comportan como Pro. Debe coincidir con NEXT_PUBLIC_PLANS_ENFORCED del front
     plans_enforced: bool = False
 
@@ -72,6 +76,11 @@ class Settings(BaseSettings):
                 raise ValueError("AUTH_DEV_SECRET no se puede usar en producción")
             if not self.auth_jwks_url:
                 raise ValueError("En producción hace falta AUTH_JWKS_URL")
+            if self.storage_backend != "supabase":
+                # El disco de los servidores del hosting se borra al reiniciar: las fotos se perderían
+                raise ValueError("En producción las fotos van en Supabase: STORAGE_BACKEND=supabase")
+        if not 0 <= self.trusted_proxy_hops <= 5:
+            raise ValueError("TRUSTED_PROXY_HOPS debe estar entre 0 y 5")
         return self
 
 

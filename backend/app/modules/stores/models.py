@@ -25,6 +25,8 @@ class StoreModel(TimestampMixin, Base):
     description: Mapped[str] = mapped_column(Text, default="")
     logo_url: Mapped[str | None] = mapped_column(Text)
     cover_url: Mapped[str | None] = mapped_column(Text)
+    # Color de la paleta (BRAND_COLORS en schemas.py); null = el de Yokomerce
+    brand_color: Mapped[str | None] = mapped_column(String(20))
     city: Mapped[str] = mapped_column(String(60))
     # "51912345678"
     whatsapp: Mapped[str] = mapped_column(String(11))

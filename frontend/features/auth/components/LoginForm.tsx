@@ -7,6 +7,7 @@ import { type FormEvent, useState } from "react";
 import { Button, Input } from "@/shared/ui";
 
 import { signIn } from "../api";
+import { useExpiredLink } from "../hooks/useExpiredLink";
 import { AuthFailure, safeNextPath } from "../lib/auth-errors";
 import { AuthShell } from "./AuthShell";
 
@@ -21,6 +22,7 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
+  const expiredLink = useExpiredLink();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -52,6 +54,11 @@ export function LoginForm() {
           <h1 className="font-display text-[26px] leading-tight font-bold tracking-tight">Ingresa a tu tienda</h1>
           <p className="mt-1 text-[15px] text-ink-muted">Con el correo y la contraseña de tu cuenta.</p>
         </div>
+        {expiredLink && !errors.form && (
+          <p role="alert" className="rounded-control bg-warning-soft px-3.5 py-3 text-sm font-medium text-warning">
+            Ese link venció o ya se usó. Ingresa con tu correo y contraseña.
+          </p>
+        )}
         {errors.form && (
           <p role="alert" className="rounded-control bg-danger-soft px-3.5 py-3 text-sm font-medium text-danger">
             {errors.form}
@@ -81,6 +88,9 @@ export function LoginForm() {
           }}
           error={errors.password}
         />
+        <Link href="/recuperar" className="-mt-3 self-end text-sm font-semibold text-primary hover:text-primary-hover">
+          ¿Olvidaste tu contraseña?
+        </Link>
         <Button type="submit" size="lg" fullWidth loading={submitting} className="rounded-[16px]">
           Ingresar
         </Button>
