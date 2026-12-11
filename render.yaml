@@ -1,0 +1,42 @@
+# Blueprint de Render para el back de Yokomerce (ver DESPLIEGUE.md).
+# Render > New > Blueprint > elige este repositorio. Solo te pedirá los 2 valores secretos (sync: false).
+# Nunca escribas claves aquí: este archivo se sube a GitHub.
+services:
+  - type: web
+    name: yokomerce-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    region: virginia
+    plan: free
+    branch: main
+    autoDeployTrigger: commit
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      # Supabase > Connect > Session pooler, empezando con postgresql+psycopg://
+      - key: DATABASE_URL
+        sync: false
+      # Tu clave sb_secret_... (la misma de backend/.env)
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      # La dirección exacta del front en Vercel, sin / al final
+      - key: CORS_ORIGINS
+        value: https://yokomerce.vercel.app
+      - key: AUTH_JWKS_URL
+        value: https://jpxrfreyzcniazspsjxh.supabase.co/auth/v1/.well-known/jwks.json
+      - key: AUTH_ISSUER
+        value: https://jpxrfreyzcniazspsjxh.supabase.co/auth/v1
+      - key: PUBLIC_BASE_URL
+        value: https://yokomerce-api.onrender.com
+      - key: STORAGE_BACKEND
+        value: supabase
+      - key: SUPABASE_URL
+        value: https://jpxrfreyzcniazspsjxh.supabase.co
+      - key: SUPABASE_BUCKET
+        value: imagenes
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
+      - key: PLANS_ENFORCED
+        value: "false"
